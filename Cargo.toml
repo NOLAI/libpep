@@ -58,7 +58,7 @@ name = "peppy"
 required-features = ["cli"]
 
 [dependencies]
-curve25519-dalek = { version = "=5.0.0", features = ["rand_core", "lizard", "zeroize"] }
+curve25519-dalek = { version = "=5.1.0", features = ["rand_core", "lizard", "zeroize"] }
 rand_core = "^0.10"
 rand = { version = "^0.10", optional = true }
 sha2 = "^0.11.0"
