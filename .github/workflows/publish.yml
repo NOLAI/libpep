@@ -63,6 +63,16 @@ jobs:
       - uses: taiki-e/install-action@wasm-pack
       - run: npm run build
         working-directory: bindings/wasm
+      - name: Check that the package contains the code
+        run: |
+          tarball=$(npm pack --silent)
+          tar tzf "$tarball" > files.txt
+          for dir in pkg pkg-web; do
+            grep -qx "package/$dir/libpep.js" files.txt
+            grep -qx "package/$dir/libpep_bg.wasm" files.txt
+          done
+          rm "$tarball" files.txt
+        working-directory: bindings/wasm
       - run: npm publish --provenance --access public
         working-directory: bindings/wasm
 
