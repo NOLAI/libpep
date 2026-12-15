@@ -1,9 +1,24 @@
 # Changelog
 
-## Unreleased (0.15.0)
+## 0.15.0
 
-The crate version is bumped to 0.15.0: the module moves below remove public
-paths of 0.14.0, which `cargo semver-checks` flags as a major change.
+The module moves below remove public paths of 0.14.0, which `cargo semver-checks` flags as a
+major change. A `v0.15.0` release made on 2026-11-10 pointed at the 0.14.0 commit and published
+nothing; it is replaced by this one.
+
+### Upgrading from 0.14.0
+
+| 0.14.0 | 0.15.0 |
+| --- | --- |
+| `elgamal::arithmetic::{Group, Bytes, InvertibleEncoding, OaepEncoding}` | `group::{Group, Bytes, InvertibleEncoding, OaepEncoding}` |
+| `elgamal::arithmetic::{Ristretto255, scalars}` | `group::{Ristretto255, scalars}` |
+| `elgamal::arithmetic::group_elements` | `group::elements` |
+| `elgamal::arithmetic::{Ciphersuite, CiphersuiteId, Ristretto255Sha512}` | `ciphersuite::{Ciphersuite, CiphersuiteId, Ristretto255Sha512}` |
+| `elgamal::arithmetic::hashing` | `ciphersuite::hashing` |
+| `factors::RekeyPublicKey` | `keys::RekeyPublicKey` |
+| `libpep.elgamal.arithmetic.*` (Python) | `libpep.group.elements`, `libpep.group.scalars`, `libpep.ciphersuite`, `libpep.ciphersuite.hashing` |
+
+Code that imports from `libpep::prelude` needs no change.
 
 ### API changes
 
@@ -28,7 +43,14 @@ paths of 0.14.0, which `cargo semver-checks` flags as a major change.
 - The `parallel` feature encrypts, decrypts, pseudonymizes, rekeys and transcrypts
   batches on multiple threads with rayon. The batch functions keep their signatures. The rng passed
   in seeds an rng per item, so with a seeded rng the ciphertexts differ from those without the
-  feature, but they do not depend on the number of threads.
+  feature, but they do not depend on the number of threads. `parallel` is a default feature. It
+  is not for WebAssembly: a wasm build of the crate needs `default-features = false`. The Python
+  and JavaScript bindings do not enable it.
+
+### Dependencies
+
+- `curve25519-dalek` is pinned to `=5.1.0` (was `=5.0.0`). `parallel` adds `rayon` as an
+  optional dependency.
 
 ## 0.14.0
 
