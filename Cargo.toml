@@ -29,7 +29,7 @@ readme = "README.md"
 exclude = ["bindings", "pkg", "pkg-web", "node_modules", ".github"]
 
 [features]
-default = ["long", "offline", "batch", "batch-pk", "serde", "json", "verifiable"]
+default = ["long", "offline", "batch", "batch-pk", "parallel", "serde", "json", "verifiable"]
 serde = ["dep:serde"] # For (de)serialization support via Serde
 verifiable = [] # Enable verifiable operations with zero-knowledge proofs
 verifiable-derivation = ["verifiable"] # Carter-Wegman factor derivation with publicly computable commitments; not the preferred scheme, see the README
