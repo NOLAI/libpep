@@ -25,7 +25,7 @@ paths of 0.14.0, which `cargo semver-checks` flags as a major change.
 
 ### Performance
 
-- The `parallel` feature (off by default) encrypts, decrypts, pseudonymizes, rekeys and transcrypts
+- The `parallel` feature encrypts, decrypts, pseudonymizes, rekeys and transcrypts
   batches on multiple threads with rayon. The batch functions keep their signatures. The rng passed
   in seeds an rng per item, so with a seeded rng the ciphertexts differ from those without the
   feature, but they do not depend on the number of threads.
