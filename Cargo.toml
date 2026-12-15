@@ -19,7 +19,6 @@ edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 authors.workspace = true
-homepage = "https://github.com/NOLAI/libpep"
 repository.workspace = true
 documentation = "https://docs.rs/libpep"
 license.workspace = true
