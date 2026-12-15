@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.1
+
+- The npm package `@nolai/libpep-wasm` contains the code again. 0.13.0, 0.14.0 and 0.15.0 were
+  published without it. The Rust crate and the Python package do not change.
+
 ## 0.15.0
 
 The module moves below remove public paths of 0.14.0, which `cargo semver-checks` flags as a
