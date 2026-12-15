@@ -19,6 +19,16 @@ paths of 0.14.0, which `cargo semver-checks` flags as a major change.
 - `RekeyPublicKey` is `keys::RekeyPublicKey` (was `factors::RekeyPublicKey`). It is a key
   operation parameterised by an info, and `factors` no longer depends on `keys`. The
   transcryptor prelude keeps exporting it.
+- `Encryptable` and `Encrypted`, their key types and `Rekeyable::RekeyInfo` require `Send + Sync`.
+  Every type in the library already is; only implementations of these traits outside the library
+  can be affected.
+
+### Performance
+
+- The `parallel` feature encrypts, decrypts, pseudonymizes, rekeys and transcrypts
+  batches on multiple threads with rayon. The batch functions keep their signatures. The rng passed
+  in seeds an rng per item, so with a seeded rng the ciphertexts differ from those without the
+  feature, but they do not depend on the number of threads.
 
 ## 0.14.0
 

@@ -19,7 +19,6 @@ edition.workspace = true
 version.workspace = true
 rust-version.workspace = true
 authors.workspace = true
-homepage = "https://github.com/NOLAI/libpep"
 repository.workspace = true
 documentation = "https://docs.rs/libpep"
 license.workspace = true
@@ -30,13 +29,14 @@ readme = "README.md"
 exclude = ["bindings", "pkg", "pkg-web", "node_modules", ".github"]
 
 [features]
-default = ["long", "offline", "batch", "batch-pk", "serde", "json", "verifiable"]
+default = ["long", "offline", "batch", "batch-pk", "parallel", "serde", "json", "verifiable"]
 serde = ["dep:serde"] # For (de)serialization support via Serde
 verifiable = [] # Enable verifiable operations with zero-knowledge proofs
 verifiable-derivation = ["verifiable"] # Carter-Wegman factor derivation with publicly computable commitments; not the preferred scheme, see the README
 elgamal3 = [] # For ElGamal triple encryption, including the recipient's public key in message encoding
 offline = [] # For encryption towards global keys (instead of encryption with session keys)
 batch = [] # For batch transcryption with reordering to prevent linkability
+parallel = ["batch", "dep:rand", "dep:rayon"] # Run batch operations on multiple threads; not for WebAssembly
 batch-pk = ["batch"] # Carry the recipient public key inside EncryptedBatch, so batch operations need no key argument. No effect under elgamal3.
 long = [] # For long pseudonyms and attributes over 15 bytes
 json = ["long", "serde", "dep:serde_json"] # For JSON encryption/decryption support
@@ -61,6 +61,7 @@ required-features = ["cli"]
 curve25519-dalek = { version = "=5.0.0", features = ["rand_core", "lizard", "zeroize"] }
 rand_core = "^0.10"
 rand = { version = "^0.10", optional = true }
+rayon = { version = "^1.10", optional = true }
 sha2 = "^0.11.0"
 hmac = { version = "^0.13.0", optional = true }
 derive_more = { version = "^2.0", features = ["debug", "deref", "from", "into"] }
@@ -132,7 +133,7 @@ assets = [
 
 [package.metadata.docs.rs]
 # The default ciphertext mode (no elgamal3) with every feature that adds API
-features = ["offline", "batch", "batch-pk", "long", "serde", "json", "verifiable", "verifiable-derivation", "insecure", "global-pseudonyms"]
+features = ["offline", "batch", "batch-pk", "parallel", "long", "serde", "json", "verifiable", "verifiable-derivation", "insecure", "global-pseudonyms"]
 rustdoc-args = ["--cfg", "docsrs"]
 
 [workspace.lints.rust]

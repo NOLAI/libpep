@@ -1,6 +1,6 @@
 //! Batch operations for encryption and decryption.
 
-use crate::data::batch::{BatchError, Batchable, EncryptedBatch};
+use crate::data::batch::{map_items, map_items_with_rng, BatchError, Batchable, EncryptedBatch};
 #[cfg(any(feature = "insecure", feature = "offline"))]
 use crate::data::traits::Encryptable;
 use crate::data::traits::{Encrypted, HasStructure};
@@ -30,7 +30,7 @@ where
 {
     let preprocessed = M::preprocess_for_batch(messages)?;
     let key = key.get_key();
-    let items: Vec<M::EncryptedType> = preprocessed.iter().map(|x| x.encrypt(&key, rng)).collect();
+    let items = map_items_with_rng(&preprocessed, rng, |x, rng| x.encrypt(&key, rng));
     #[cfg(all(not(feature = "elgamal3"), feature = "batch-pk"))]
     {
         EncryptedBatch::new(items, key)
@@ -56,7 +56,7 @@ where
     R: Rng + CryptoRng,
 {
     let key = key.get_key();
-    messages.iter().map(|x| x.encrypt(&key, rng)).collect()
+    map_items_with_rng(messages, rng, |x, rng| x.encrypt(&key, rng))
 }
 
 /// Encrypt a slice of values one by one towards a global public key.
@@ -74,10 +74,7 @@ where
     R: Rng + CryptoRng,
 {
     let key = key.get_key();
-    messages
-        .iter()
-        .map(|x| x.encrypt_global(&key, rng))
-        .collect()
+    map_items_with_rng(messages, rng, |x, rng| x.encrypt_global(&key, rng))
 }
 
 /// Decrypt a slice of values with a session secret key.
@@ -94,13 +91,10 @@ where
     E: Encrypted<Group = G>,
 {
     let key = key.get_key();
-    encrypted
-        .iter()
+    map_items(encrypted, |x| x.decrypt(&key))
+        .into_iter()
         .enumerate()
-        .map(|(index, x)| {
-            x.decrypt(&key)
-                .ok_or(BatchError::DecryptionFailed { index })
-        })
+        .map(|(index, x)| x.ok_or(BatchError::DecryptionFailed { index }))
         .collect()
 }
 
@@ -118,7 +112,7 @@ where
     E: Encrypted<Group = G>,
 {
     let key = key.get_key();
-    Ok(encrypted.iter().map(|x| x.decrypt(&key)).collect())
+    Ok(map_items(encrypted, |x| x.decrypt(&key)))
 }
 
 /// Decrypt a slice of values with a global secret key.
@@ -135,13 +129,10 @@ where
     E: Encrypted<Group = G>,
 {
     let key = key.get_key();
-    encrypted
-        .iter()
+    map_items(encrypted, |x| x.decrypt_global(&key))
+        .into_iter()
         .enumerate()
-        .map(|(index, x)| {
-            x.decrypt_global(&key)
-                .ok_or(BatchError::DecryptionFailed { index })
-        })
+        .map(|(index, x)| x.ok_or(BatchError::DecryptionFailed { index }))
         .collect()
 }
 
@@ -159,5 +150,5 @@ where
     E: Encrypted<Group = G>,
 {
     let key = key.get_key();
-    Ok(encrypted.iter().map(|x| x.decrypt_global(&key)).collect())
+    Ok(map_items(encrypted, |x| x.decrypt_global(&key)))
 }
