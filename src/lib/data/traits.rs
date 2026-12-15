@@ -44,7 +44,7 @@ use rand_core::{CryptoRng, Rng};
 /// // EncryptedRecord need the SessionPublicKeys bundle, as they contain both
 /// // pseudonyms and attributes.
 /// ```
-pub trait Encryptable: Sized {
+pub trait Encryptable: Sized + Send + Sync {
     /// The group the data is encrypted over.
     type Group: Group;
 
@@ -56,11 +56,11 @@ pub trait Encryptable: Sized {
     /// `Copy` so that a key can be projected out of a bundle by value; see
     /// [`KeyProvider`](crate::keys::KeyProvider). Every key type is a wrapper around a group
     /// element, so this is no restriction.
-    type PublicKeyType: Copy;
+    type PublicKeyType: Copy + Send + Sync;
 
     /// The global public key type required for offline encryption.
     #[cfg(feature = "offline")]
-    type GlobalPublicKeyType: Copy;
+    type GlobalPublicKeyType: Copy + Send + Sync;
 
     /// Encrypt this value using a session key.
     fn encrypt<R>(&self, public_key: &Self::PublicKeyType, rng: &mut R) -> Self::EncryptedType
@@ -79,7 +79,7 @@ pub trait Encryptable: Sized {
 }
 
 /// A trait for encrypted data types that can be decrypted back into [`Encryptable`] types.
-pub trait Encrypted: Sized {
+pub trait Encrypted: Sized + Send + Sync {
     /// The group the data is encrypted over.
     type Group: Group;
 
@@ -90,11 +90,11 @@ pub trait Encrypted: Sized {
     ///
     /// `Copy` for the same reason as [`Encryptable::PublicKeyType`]: so that the key can be
     /// projected out of a bundle by value.
-    type SecretKeyType: Copy;
+    type SecretKeyType: Copy + Send + Sync;
 
     /// The global secret key type required for offline decryption.
     #[cfg(all(feature = "offline", feature = "insecure"))]
-    type GlobalSecretKeyType: Copy;
+    type GlobalSecretKeyType: Copy + Send + Sync;
 
     /// Decrypt this value using a session key.
     /// With the `elgamal3` feature, returns `None` if the secret key doesn't match.
@@ -207,7 +207,7 @@ pub trait Pseudonymizable: Encrypted {
 /// For attributes, this is the only transcryption operation available.
 pub trait Rekeyable: Encrypted {
     /// The type of rekey information required for this encrypted type.
-    type RekeyInfo;
+    type RekeyInfo: Send + Sync;
 
     /// Rekey without rerandomization (RK). Not for untrusted input.
     fn rekey_raw(&self, info: &Self::RekeyInfo) -> Self;

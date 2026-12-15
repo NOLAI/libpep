@@ -332,6 +332,60 @@ pub(crate) fn shuffle<T, R: Rng + CryptoRng>(slice: &mut [T], rng: &mut R) {
     }
 }
 
+/// Apply `f` to every item, preserving the order.
+#[cfg(not(feature = "parallel"))]
+pub(crate) fn map_items<T, U>(items: &[T], f: impl Fn(&T) -> U) -> Vec<U> {
+    items.iter().map(f).collect()
+}
+
+/// Apply `f` to every item on the rayon thread pool, preserving the order.
+#[cfg(feature = "parallel")]
+pub(crate) fn map_items<T: Sync, U: Send>(
+    items: &[T],
+    f: impl Fn(&T) -> U + Send + Sync,
+) -> Vec<U> {
+    use rayon::prelude::*;
+    items.par_iter().map(f).collect()
+}
+
+/// Apply `f` to every item with randomness from `rng`, preserving the order.
+#[cfg(not(feature = "parallel"))]
+pub(crate) fn map_items_with_rng<T, U, R: Rng + CryptoRng>(
+    items: &[T],
+    rng: &mut R,
+    f: impl Fn(&T, &mut R) -> U,
+) -> Vec<U> {
+    items.iter().map(|item| f(item, rng)).collect()
+}
+
+/// Apply `f` to every item on the rayon thread pool, preserving the order.
+///
+/// An rng cannot be shared between threads, so every item gets its own cryptographically secure
+/// rng, with a 256-bit seed from `rng`. The seeds are drawn in order before any thread starts, so
+/// the result does not depend on the number of threads or their scheduling.
+#[cfg(feature = "parallel")]
+pub(crate) fn map_items_with_rng<T: Sync, U: Send, R: Rng + CryptoRng>(
+    items: &[T],
+    rng: &mut R,
+    f: impl Fn(&T, &mut rand::rngs::StdRng) -> U + Send + Sync,
+) -> Vec<U> {
+    use rand::SeedableRng;
+    use rayon::prelude::*;
+    let seeds: Vec<[u8; 32]> = items
+        .iter()
+        .map(|_| {
+            let mut seed = [0u8; 32];
+            rng.fill_bytes(&mut seed);
+            seed
+        })
+        .collect();
+    items
+        .par_iter()
+        .zip(seeds)
+        .map(|(item, seed)| f(item, &mut rand::rngs::StdRng::from_seed(seed)))
+        .collect()
+}
+
 /// Validate that all items in a slice have the same structure.
 pub(crate) fn validate_structure<E: HasStructure>(encrypted: &[E]) -> Result<(), BatchError> {
     if let Some(first) = encrypted.first() {
@@ -386,6 +440,37 @@ mod tests {
                 assert!(random_index(n, rng) < n);
             }
         }
+    }
+
+    #[test]
+    fn map_items_preserves_the_order() {
+        let items: Vec<u32> = (0..1000).collect();
+        assert_eq!(
+            map_items(&items, |x| x + 1),
+            (1..1001).collect::<Vec<u32>>()
+        );
+        let rng = &mut rand::rng();
+        assert_eq!(map_items_with_rng(&items, rng, |x, _| *x), items);
+    }
+
+    /// Reusing randomness between items would link their ciphertexts.
+    #[test]
+    fn map_items_with_rng_gives_every_item_fresh_randomness() {
+        let rng = &mut rand::rng();
+        let drawn = map_items_with_rng(&[(); 1000], rng, |_, rng| rng.next_u64());
+        let distinct: std::collections::HashSet<u64> = drawn.iter().copied().collect();
+        assert_eq!(distinct.len(), drawn.len());
+    }
+
+    /// The result depends only on the rng passed in, not on how threads are scheduled.
+    #[test]
+    fn map_items_with_rng_is_reproducible() {
+        use rand::SeedableRng;
+        let draw = || {
+            let rng = &mut rand::rngs::ChaCha20Rng::seed_from_u64(1);
+            map_items_with_rng(&[(); 1000], rng, |_, rng| rng.next_u64())
+        };
+        assert_eq!(draw(), draw());
     }
 
     #[test]

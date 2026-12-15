@@ -395,7 +395,7 @@ fn put(out: &mut String, name: &str, value: &str) {
         const_name(name)
     )
     .expect("writing to a String cannot fail");
-    if CHECK.with(|c| c.get()) {
+    if CHECK.with(|c| c.get()) && !depends_on_batch_randomness(name) {
         assert_eq!(
             value,
             expected_for(name),
@@ -404,6 +404,28 @@ fn put(out: &mut String, name: &str, value: &str) {
              vectors -- --ignored --nocapture"
         );
     }
+}
+
+/// Whether `name` depends on how a batch operation draws its randomness. With the `parallel` feature
+/// every item has its own rng, so the rerandomization, the permutation, and everything drawn from
+/// the stream after it differ from the constants, which are for the sequential order. The relations
+/// between these values are asserted in `vectors_batch` either way, and `tests/parallel.rs` compares
+/// the parallel operations with the single-item ones bit for bit.
+fn depends_on_batch_randomness(name: &str) -> bool {
+    cfg!(feature = "parallel")
+        && [
+            "PseudonymOut_",
+            "PseudonymP_",
+            "PseudonymPermutation",
+            "AttributeM_",
+            "AttributeB_",
+            "AttributeV_",
+            "AttributeOut_",
+            "AttributeP_",
+            "AttributePermutation",
+        ]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
 }
 
 thread_local! {
