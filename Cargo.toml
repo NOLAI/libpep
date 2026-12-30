@@ -81,7 +81,7 @@ serde_json = "^1.0"
 # releases, and `chacha20` is already in the dependency tree via `rand`.
 rand = { version = "^0.10", features = ["chacha"] }
 criterion = { version = "^0.8", features = ["html_reports"] }
-energy-bench = "^0.3.0"
+energy-bench = "^0.4.0"
 
 [[bench]]
 name = "base"
